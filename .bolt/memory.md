@@ -19,21 +19,22 @@
 
 ## Decisions, constraints & rationale
 
-- Architecture: static frontend + custom Node backend (`server/server.js`); data in `server/data/database.json`.
+- Architecture: static frontend + custom Node backend (`server/server.js`); data in `server/data/database.json` (generated at runtime on first signup).
 - Auth was hand-built: scrypt+salt hashing, hashed session tokens in HttpOnly cookies (7-day expiry), single-use reset tokens.
 - Versa interpreter safety limits (1,000 steps, repeat max 100); code saved to localStorage only.
 - Old security posture: CSP, clickjacking protection, path-traversal checks; known gaps: no rate limiting, no CSRF tokens, no account deletion.
 - Audit delivered (source extracted to `audit-src`, originals untouched).
-- **Approved migration path (step 1 of step-by-step fixes): JSON storage + hand-built auth → Supabase (Bolt Database, already connected to workspace). Free plan sufficient (50k MAU, 500 MB).**
-- Migration plan presented, awaiting user approval: Supabase Auth replaces custom endpoints (same forms); row-level security on all tables; new tables for per-user lesson progress, Versa saves, Project Studio checklists; Node `server.js` kept intact for rollback, nothing deleted.
-- Passwords cannot be auto-imported (scrypt vs bcrypt-only); options: fresh start if test accounts, or "Forgot password" reset flow preserving emails/names — user was asked which applies (real vs test accounts).
+- **Approved migration path: JSON storage + hand-built auth → Supabase (Bolt Database, already connected). Free plan sufficient (50k MAU, 500 MB).**
+- Migration plan: Supabase Auth replaces custom endpoints (same forms); row-level security on all tables; new tables for per-user lesson progress, Versa saves, Project Studio checklists; Node `server.js` kept intact for rollback, nothing deleted.
+- **Resolved: `database.json` does not exist in the workspace** — it's generated at runtime and was never uploaded. Treat as fresh start: no accounts to migrate, no password import needed (scrypt vs bcrypt issue moot). Caveat: a local copy on the user's machine was never shared.
 - Planned file changes: login/signup/reset pages, `app.js`, `versa.js`, `settings.js/html`, `learn.html`, `projects.html` + new DB migration and frontend config file. All other files unchanged.
 - Rollback: dated backup of `database.json`, original zip untouched, DB changes additive only, Version History as safety net.
+- Next proposed steps: step 1 create DB tables with security rules, step 2 switch login/signup/reset to Supabase Auth — awaiting user go-ahead.
 - Remaining later steps (separate): Wamia live mode, videos, Python/Java execution.
 
 ## Open questions & assumptions
 
-- Awaiting user approval of migration plan and answer: are current JSON accounts real users or test accounts?
+- Confirming user go-ahead for step 1 (DB tables) and step 2 (auth swap).
 - Migration scoped to accounts/sessions/progress/projects; Wamia, videos, Python/Java runners deferred to later steps.
 - Wamia live mode needs `WAMIA_API_KEY`, `WAMIA_API_URL`, `WAMIA_MODEL`; currently canned fallbacks; no conversation memory, streaming, or usage limits.
 - Password-reset emails need SMTP config; dev mode prints reset tokens to terminal (never public).
